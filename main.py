@@ -157,14 +157,14 @@ def start_book():
 
     book.add_item(style)
 
-def end_book():
+def end_book(name: str | None=None):
     global phase_number
     book.add_item(epub.EpubNav())
     book.add_item(epub.EpubNcx())
 
     book.spine = ["nav"] + chapters
 
-    out = f"Homestuck - Part {phase_number}.epub"
+    out = name or f"Homestuck - Part {phase_number}.epub"
 
     print("\nWriting...")
 
@@ -217,18 +217,18 @@ def generate_page(id: str, safe_idx: int):
     meta = lookup_meta(id)
     safe_id = f"p{safe_idx:05d}"
 
-    url = f"https://www.homestuck.com/story/{id}"
+    url = f"https://www.homestuck.com/{id}"
 
     body = ""
 
     if needs_out_link(meta): # Flash page
         if len(meta["media"]) > 1:
-            print(f"Can't have flash and other content! {id=}")
+            print(f"Can't have both flash and other content! {id=}")
             exit(1)
         qr_path = os.path.join(TEMP_DIR, f"{id}_qr.png")
         make_qr(url, qr_path)
 
-        qr_filename = f"images/{safe_id}_qr.png"
+        qr_filename = f"images/{id}_qr.png"
 
         with open(qr_path, "rb") as f:
             qr_item = epub.EpubItem(
@@ -300,37 +300,40 @@ section_breaks = ["003888", "006012", "008142"] # 010030, but that's the end any
 
 start_book()
 
-count = 0
-id = FIRST_ID
-while True:
-    print(f" {count}/{total}", end="\r")
-    seen_yet = id in visited
-    visited.add(id)
+# count = 0
+# id = FIRST_ID
+# while True:
+#     print(f" {count}/{total}", end="\r")
+#     seen_yet = id in visited
+#     visited.add(id)
 
-    generate_page(id, count)
+#     generate_page(id, count)
 
-    if id in section_breaks:
-        end_book()
-        start_book()
+#     if id in section_breaks:
+#         end_book()
+#         start_book()
 
-    count += 1
-    meta = lookup_meta(id)
-    if len(meta["next"]) == 0:
-        break
-    if len(meta["next"]) > 2:
-        print(f"{id=} has many next pages")
-        break
-    if not seen_yet:
-        for n in meta["next"]:
-            meta = lookup_meta(n)
-            if "TZPASSWORD" in meta["flag"]:
-                continue
-            id = n
-    else:
-        for n in meta["next"]:
-            meta = lookup_meta(n)
-            if "TZPASSWORD" in meta["flag"]:
-                id = n
-                break
+#     count += 1
+#     meta = lookup_meta(id)
+#     if len(meta["next"]) == 0:
+#         break
+#     if len(meta["next"]) > 2:
+#         print(f"{id=} has many next pages")
+#         break
+#     if not seen_yet:
+#         for n in meta["next"]:
+#             meta = lookup_meta(n)
+#             if "TZPASSWORD" in meta["flag"]:
+#                 continue
+#             id = n
+#     else:
+#         for n in meta["next"]:
+#             meta = lookup_meta(n)
+#             if "TZPASSWORD" in meta["flag"]:
+#                 id = n
+#                 break
 
-end_book()
+generate_page("001982", 0)
+generate_page("001988", 1)
+
+end_book("test.epub")
