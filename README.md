@@ -24,9 +24,9 @@ The 4 epub files are split according to these guidelines:
 
 I wrote this tool to generate files for Kindle, so it handles the animated pages differently. An animated page, instead of being contained in the .swf file, just is encoded as a QR code to the relavent page on https://homestuck.com.
 
-## Problems
+## Branching Pages
 
-Pages that split into multiple routes don't encode each route as a link, so each route must be traversed somewhere else. Luckily, each of these pages uses a .swf file to do that.
+Pages that branch into multiple paths are fixed using resources/patches.json. Each branch is traversed in an arbitrary order.
 
 ## Cover Art
 

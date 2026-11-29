@@ -26,7 +26,15 @@ class Directory(TypedDict):
     oilRetcon: str
 
 def lookup_meta(id: str) -> PageMetadata:
-    return directory["story"][id]
+    if id not in patches:
+        return directory["story"][id]
+    else:
+        data = directory["story"][id]
+        patch = patches[id]
+
+        for k, v in patch.items():
+            data[k] = v
+        return data
 
 ASSETS_ZIP_REMOTE_PATH = "https://storage.homestuck.com/uhc/assets.zip"
 
@@ -36,6 +44,7 @@ RESOURCES_DIR = "resources"
 TEMP_DIR = "tmp"
 ROOT_PATH = os.path.join(ASSETS_DIR, "Asset_Pack")
 DIRECTORY_PATH = os.path.join(ROOT_PATH, "archive", "data", "mspa.json")
+PATCHES_PATH = os.path.join(RESOURCES_DIR, "patches.json")
 
 OUT_EPUB = "homestuck.epub"
 
@@ -183,10 +192,18 @@ class ImageData(TypedDict):
 
 image_cache: dict[str, ImageData] = {}
 image_idx = 0
-def load_image(path: str) -> ImageData:
+def load_image(path: str) -> ImageData | None:
     global image_cache, image_idx
     if path in image_cache:
         return image_cache[path]
+
+    if path.startswith(RESOURCES_DIR):
+        physical_path = path
+    else:
+        physical_path = os.path.join(ROOT_PATH, path.lstrip("/"))
+
+    if not os.path.exists(physical_path):
+        return None
 
     suffix = path.split(".")[-1]
     mime = suffix_to_mime(suffix)
@@ -196,7 +213,7 @@ def load_image(path: str) -> ImageData:
 
     image_idx += 1
 
-    with open(os.path.join(ROOT_PATH, path.lstrip("/")), "rb") as f:
+    with open(physical_path, "rb") as f:
         item = epub.EpubItem(
             uid=uid,
             file_name=file_name,
@@ -234,7 +251,8 @@ def needs_out_link(meta: PageMetadata):
 def suffix_to_mime(suffix: str):
     types = {
         "gif": "image/gif",
-        "png": "image/png"
+        "png": "image/png",
+        "jpg": "image/jpeg"
     }
     if not suffix in types:
         print(f"Unhandled suffix! {suffix=}")
@@ -266,11 +284,18 @@ def fix_embeds(content: str) -> str:
     images = soup.find_all("img")
 
     for image in images:
-        print(image)
         src = str(image["src"])
-        src = f"/{src[len("http://mspaintadventures.com/"):]}"
+        src = src.replace("http://mspaintadventures.com/", "")
+        src = src.replace("http://www.mspaintadventures.com/", "")
+        src = f"/{src}"
 
         info = load_image(src)
+
+        if info is None:
+            print(f"WARN Couldn't load path={src}")
+            image.decompose()
+            exit(1)
+            continue
 
         image["src"] = f"../{info["path"]}"
 
@@ -316,7 +341,10 @@ def generate_page(id: str, safe_idx: int):
         for path in meta["media"]:
             data = load_image(path)
 
-            body += f'<img class="comic" src="../{html.escape(data["path"])}" alt="Homestuck media">'
+            if data is not None:
+                body += f'<img class="comic" src="../{html.escape(data["path"])}" alt="Homestuck media">'
+            else:
+                print(f"WARN couldn't load {path=}")
             
     body += f"""<div class="content">
     {fix_embeds(meta['content'])}
@@ -349,6 +377,9 @@ def generate_page(id: str, safe_idx: int):
 
 with open(DIRECTORY_PATH, "rb") as f:
     directory: Directory = json.load(f)
+
+with open(PATCHES_PATH, "r") as f:
+    patches: dict[str, PageMetadata] = json.load(f)
 
 def main():
     total = 7651
@@ -396,10 +427,4 @@ def main():
     end_book()
 
 if __name__ == "__main__":
-    # main()
-
-    start_book()
-
-    generate_page("004102", 0)
-
-    end_book("test.epub")
+    main()
