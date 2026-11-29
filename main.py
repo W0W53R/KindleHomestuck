@@ -128,8 +128,7 @@ def start_book():
     book.set_identifier(f"homestuck-offline-{phase_number}")
     book.set_title(f"Homestuck - Part {phase_number}")
     book.set_language("en")
-    book.add_author("Andrew Hussie", role="Author")
-    book.add_author("W0W53R", role="Porter")
+    book.add_author("Andrew Hussie")
 
     book.add_metadata(
         "OPF", "meta", "Homestuck",
@@ -155,6 +154,8 @@ def start_book():
                 content=f.read()
             )
 
+    clear_image_cache()
+
     book.add_item(style)
 
 def end_book(name: str | None=None):
@@ -176,8 +177,50 @@ def end_book(name: str | None=None):
 
     phase_number += 1
 
-with open(DIRECTORY_PATH, "rb") as f:
-    directory: Directory = json.load(f)
+class ImageData(TypedDict):
+    item: epub.EpubItem
+    path: str
+
+image_cache: dict[str, ImageData] = {}
+image_idx = 0
+def load_image(path: str) -> ImageData:
+    global image_cache, image_idx
+    if path in image_cache:
+        return image_cache[path]
+
+    suffix = path.split(".")[-1]
+    mime = suffix_to_mime(suffix)
+
+    file_name = f"images/{image_idx}.{suffix}"
+    uid = f"media_{image_idx}"
+
+    image_idx += 1
+
+    with open(os.path.join(ROOT_PATH, path.lstrip("/")), "rb") as f:
+        item = epub.EpubItem(
+            uid=uid,
+            file_name=file_name,
+            media_type=mime,
+            content=f.read()
+        )
+
+    book.add_item(item)
+
+    data: ImageData = {
+        "item": item,
+        "path": file_name
+    }
+
+    image_cache[path] = data
+
+    return data
+def clear_image_cache():
+    global image_cache, image_idx
+
+    image_cache = {}
+    image_idx = 0
+
+    
 
 def needs_out_link(meta: PageMetadata):
     if "F" in meta["flag"]:
@@ -213,6 +256,32 @@ def make_qr(url, output_path):
     )
     img.save(output_path)
 
+from bs4 import BeautifulSoup
+def fix_embeds(content: str) -> str:
+    """
+    Fixes embeds in content text by replacing <img> tag sources with internal sources
+    """
+    soup = BeautifulSoup(content, "html.parser")
+
+    images = soup.find_all("img")
+
+    for image in images:
+        print(image)
+        src = str(image["src"])
+        src = f"/{src[len("http://mspaintadventures.com/"):]}"
+
+        info = load_image(src)
+
+        image["src"] = f"../{info["path"]}"
+
+    spans = soup.find_all("span")
+
+    for span in spans:
+        if str(span["style"]).strip().lower() == "color: #ffffff":
+            span["style"] = "color: #000000"
+
+    return str(soup)
+
 def generate_page(id: str, safe_idx: int):
     meta = lookup_meta(id)
     safe_id = f"p{safe_idx:05d}"
@@ -244,26 +313,13 @@ def generate_page(id: str, safe_idx: int):
 
         os.remove(qr_path)
     else:
-        for i, path in enumerate(meta["media"]):
-            path = path.lstrip("/") # Paths start with a leading slash
-            suffix = path.split(".")[-1]
+        for path in meta["media"]:
+            data = load_image(path)
 
-            epub_filename = f"images/{safe_id}_{i}.{suffix}"
-
-            with open(os.path.join(ROOT_PATH, path), "rb") as f:
-                item = epub.EpubItem(
-                    uid=f"media_{safe_id}_{i}",
-                    file_name=epub_filename,
-                    media_type=suffix_to_mime(suffix),
-                    content=f.read()
-                )
-
-            book.add_item(item)
-
-            body += f'<img class="comic" src="../{html.escape(epub_filename)}" alt="Homestuck media">'
+            body += f'<img class="comic" src="../{html.escape(data["path"])}" alt="Homestuck media">'
             
     body += f"""<div class="content">
-    {meta['content']}
+    {fix_embeds(meta['content'])}
     </div>"""
 
     title = html.escape(meta['title'])
@@ -291,46 +347,59 @@ def generate_page(id: str, safe_idx: int):
     book.add_item(chapter)
     chapters.append(chapter)
 
-total = 7651
+with open(DIRECTORY_PATH, "rb") as f:
+    directory: Directory = json.load(f)
 
-visited: set[str] = set()
+def main():
+    total = 7651
 
-# The last page for each section
-section_breaks = ["003888", "006012", "008142"] # 010030, but that's the end anyway
+    visited: set[str] = set()
 
-start_book()
+    # The last page for each section
+    section_breaks = ["003888", "006012", "008142"] # 010030, but that's the end anyway
 
-count = 0
-id = FIRST_ID
-while True:
-    print(f" {count}/{total}", end="\r")
-    seen_yet = id in visited
-    visited.add(id)
+    start_book()
 
-    generate_page(id, count)
+    count = 0
+    id = FIRST_ID
+    while True:
+        print(f" {count}/{total}", end="\r")
+        seen_yet = id in visited
+        visited.add(id)
 
-    if id in section_breaks:
-        end_book()
-        start_book()
+        generate_page(id, count)
 
-    count += 1
-    meta = lookup_meta(id)
-    if len(meta["next"]) == 0:
-        break
-    if len(meta["next"]) > 2:
-        print(f"{id=} has many next pages")
-        break
-    if not seen_yet:
-        for n in meta["next"]:
-            meta = lookup_meta(n)
-            if "TZPASSWORD" in meta["flag"]:
-                continue
-            id = n
-    else:
-        for n in meta["next"]:
-            meta = lookup_meta(n)
-            if "TZPASSWORD" in meta["flag"]:
+        if id in section_breaks:
+            end_book()
+            start_book()
+
+        count += 1
+        meta = lookup_meta(id)
+        if len(meta["next"]) == 0:
+            break
+        if len(meta["next"]) > 2:
+            print(f"{id=} has many next pages")
+            break
+        if not seen_yet:
+            for n in meta["next"]:
+                meta = lookup_meta(n)
+                if "TZPASSWORD" in meta["flag"]:
+                    continue
                 id = n
-                break
+        else:
+            for n in meta["next"]:
+                meta = lookup_meta(n)
+                if "TZPASSWORD" in meta["flag"]:
+                    id = n
+                    break
 
-end_book()
+    end_book()
+
+if __name__ == "__main__":
+    # main()
+
+    start_book()
+
+    generate_page("004102", 0)
+
+    end_book("test.epub")

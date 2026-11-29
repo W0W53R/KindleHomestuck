@@ -1,6 +1,7 @@
 requests
 ebooklib
 qrcode
+bs4
 
 # These two only if you let the script download and extract the asset bundle
 requests
