@@ -1,4 +1,4 @@
-# Homestuck Bundler
+# KindleHomestuck
 
 This tools creates 4 .epub files from the Unoffical Homestuck Collection bundle. It downloads the Unoffical Homestuck Collection bundle, extracts it, and builds 4 seperate epub files, split by arc.
 
