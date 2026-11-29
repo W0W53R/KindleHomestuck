@@ -32,6 +32,7 @@ ASSETS_ZIP_REMOTE_PATH = "https://storage.homestuck.com/uhc/assets.zip"
 
 ASSETS_ZIP = "assets.zip"
 ASSETS_DIR = "assets"
+RESOURCES_DIR = "resources"
 TEMP_DIR = "tmp"
 ROOT_PATH = os.path.join(ASSETS_DIR, "Asset_Pack")
 DIRECTORY_PATH = os.path.join(ROOT_PATH, "archive", "data", "mspa.json")
@@ -143,7 +144,7 @@ def start_book():
         {"refines": "#series", "property": "group-position"}
     )
 
-    cover_path = os.path.join(ASSETS_DIR, f"cover-{phase_number}.jpg")
+    cover_path = os.path.join(RESOURCES_DIR, f"cover-{phase_number}.jpg")
 
     if os.path.exists(cover_path):
         with open(cover_path, "rb") as f:
