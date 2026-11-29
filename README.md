@@ -4,10 +4,11 @@ This tools creates 4 .epub files from the Unoffical Homestuck Collection bundle.
 
 ## Usage
 
-1. Download all the modules in requirements.txt
-2. Run main.py
-3. Wait for it to finish
-4. You now have 4 .epub files
+0. Download all the modules in requirements.txt
+0. Download the Asset Pack from https://storage.homestuck.com/uhc/assets.zip and place it (named "assets.zip") in the same folder as main.py
+0. Run main.py
+0. Wait for it to finish
+0. You now have 4 .epub files
 
 ## Splits
 
@@ -29,7 +30,7 @@ Pages that split into multiple routes don't encode each route as a link, so each
 
 ## Cover Art
 
-I had made some cover art, but I accidentally deleted it. To add your own, just create an image for each arc and place them in the assets/ directory, with the name cover-%i.jpg, where %i is the number of the arc.
+I stiched together some cover art from the comic, using the reoccuring theme of introducing each player in their bedroom. It is located in resources. If you want to replace it, go ahead.
 
 ## References
 

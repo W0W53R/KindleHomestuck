@@ -74,7 +74,9 @@ def extract_zip():
 # Make sure assets are downloaded
 if not os.path.exists(ASSETS_DIR):
     if not os.path.exists(ASSETS_ZIP):
-        download_zip()
+        # download_zip()
+        print(f"Couldn't find the assets! Make sure it is downloaded and named \"{ASSETS_ZIP}\"")
+        exit(1)
     extract_zip()
 
 FIRST_ID = "001901"
