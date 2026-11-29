@@ -240,7 +240,7 @@ def generate_page(id: str, safe_idx: int):
 
         book.add_item(qr_item)
 
-        body += f'<img class="qr" src="../{html.escape(qr_filename)}" alt="QR for animation">'
+        body += f'<a href="{html.escape(url)}"><img class="qr" src="../{html.escape(qr_filename)}" alt="QR for animation"></a>'
 
         os.remove(qr_path)
     else:
@@ -300,40 +300,37 @@ section_breaks = ["003888", "006012", "008142"] # 010030, but that's the end any
 
 start_book()
 
-# count = 0
-# id = FIRST_ID
-# while True:
-#     print(f" {count}/{total}", end="\r")
-#     seen_yet = id in visited
-#     visited.add(id)
+count = 0
+id = FIRST_ID
+while True:
+    print(f" {count}/{total}", end="\r")
+    seen_yet = id in visited
+    visited.add(id)
 
-#     generate_page(id, count)
+    generate_page(id, count)
 
-#     if id in section_breaks:
-#         end_book()
-#         start_book()
+    if id in section_breaks:
+        end_book()
+        start_book()
 
-#     count += 1
-#     meta = lookup_meta(id)
-#     if len(meta["next"]) == 0:
-#         break
-#     if len(meta["next"]) > 2:
-#         print(f"{id=} has many next pages")
-#         break
-#     if not seen_yet:
-#         for n in meta["next"]:
-#             meta = lookup_meta(n)
-#             if "TZPASSWORD" in meta["flag"]:
-#                 continue
-#             id = n
-#     else:
-#         for n in meta["next"]:
-#             meta = lookup_meta(n)
-#             if "TZPASSWORD" in meta["flag"]:
-#                 id = n
-#                 break
+    count += 1
+    meta = lookup_meta(id)
+    if len(meta["next"]) == 0:
+        break
+    if len(meta["next"]) > 2:
+        print(f"{id=} has many next pages")
+        break
+    if not seen_yet:
+        for n in meta["next"]:
+            meta = lookup_meta(n)
+            if "TZPASSWORD" in meta["flag"]:
+                continue
+            id = n
+    else:
+        for n in meta["next"]:
+            meta = lookup_meta(n)
+            if "TZPASSWORD" in meta["flag"]:
+                id = n
+                break
 
-generate_page("001982", 0)
-generate_page("001988", 1)
-
-end_book("test.epub")
+end_book()
