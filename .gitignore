@@ -1,0 +1,8 @@
+assets.zip
+assets
+
+*.epub
+
+tmp
+
+.vscode
